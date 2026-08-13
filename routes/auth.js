@@ -3,14 +3,9 @@ const db = require('../db');
 const bcrypt = require('bcrypt');
 const { validateCredentials } = require("../utils/validation");
 
-// THIS IS A CODE FOR SQLITE3.
-// CHANGE THE ENTIRE THING FOR POSTGRES
-
 
 const router = express.Router();
 
-
-// login updated
 router.post("/login", async (req, res) => {
     const { username, password } = req.body;
 
