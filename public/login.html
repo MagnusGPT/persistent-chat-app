@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Authentication</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .card {
+            background-color: #1e293b;
+            padding: 2rem;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            width: 100%;
+            max-width: 360px;
+        }
+        h2 { margin-top: 0; margin-bottom: 1.5rem; text-align: center; }
+        .input-group { margin-bottom: 1rem; }
+        label { display: block; margin-bottom: 0.5rem; font-size: 0.875rem; color: #94a3b8; }
+        input {
+            width: 100%;
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            border: 1px solid #334155;
+            background-color: #0f172a;
+            color: #f8fafc;
+            box-sizing: border-box;
+        }
+        input:focus { outline: none; border-color: #38bdf8; }
+        button.action-btn {
+            width: 100%;
+            padding: 0.75rem;
+            border: none;
+            border-radius: 0.5rem;
+            background-color: #38bdf8;
+            color: #0f172a;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 1rem;
+        }
+        button.action-btn:hover { background-color: #7dd3fc; }
+        .toggle-container {
+            margin-top: 1.25rem;
+            text-align: center;
+            font-size: 0.875rem;
+            color: #94a3b8;
+        }
+        .toggle-btn {
+            background: none;
+            border: none;
+            color: #38bdf8;
+            cursor: pointer;
+            font-weight: bold;
+            padding: 0;
+        }
+        .toggle-btn:hover { text-decoration: underline; }
+        #message { margin-top: 1rem; text-align: center; font-size: 0.875rem; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <!-- LOGIN FORM -->
+        <div id="loginSection">
+            <h2>Sign In</h2>
+            <form id="loginForm">
+                <div class="input-group">
+                    <label for="loginUsername">Username</label>
+                    <input type="text" id="loginUsername" required>
+                </div>
+                <div class="input-group">
+                    <label for="loginPassword">Password</label>
+                    <input type="password" id="loginPassword" required>
+                </div>
+                <button type="submit" class="action-btn">Login</button>
+            </form>
+            <div class="toggle-container">
+                Don't have an account? <button class="toggle-btn" onclick="toggleForms()">Register</button>
+            </div>
+        </div>
+
+        <!-- REGISTER FORM -->
+        <div id="registerSection" class="hidden">
+            <h2>Create Account</h2>
+            <form id="registerForm">
+                <div class="input-group">
+                    <label for="regUsername">Username</label>
+                    <input type="text" id="regUsername" required>
+                </div>
+                <div class="input-group">
+                    <label for="regPassword">Password</label>
+                    <input type="password" id="regPassword" required>
+                </div>
+                <button type="submit" class="action-btn">Register</button>
+            </form>
+            <div class="toggle-container">
+                Already have an account? <button class="toggle-btn" onclick="toggleForms()">Login</button>
+            </div>
+        </div>
+
+        <div id="message"></div>
+    </div>
+
+    <script>
+        const loginSection = document.getElementById('loginSection');
+        const registerSection = document.getElementById('registerSection');
+        const messageDiv = document.getElementById('message');
+
+        // Toggle between views and clear messages/inputs
+        function toggleForms() {
+            loginSection.classList.toggle('hidden');
+            registerSection.classList.toggle('hidden');
+            messageDiv.textContent = '';
+        }
+
+        // Handle Login Submission
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('loginUsername').value;
+            const password = document.getElementById('loginPassword').value;
+
+            handleAuth('/login', { username, password });
+        });
+
+        // Handle Register Submission
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('regUsername').value;
+            const password = document.getElementById('regPassword').value;
+
+            handleAuth('/register', { username, password });
+        });
+
+        // Shared helper function for fetch requests
+        async function handleAuth(endpoint, payload) {
+            messageDiv.textContent = '';
+            try {
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json().catch(() => ({}));
+
+                if (response.ok) {
+                    messageDiv.style.color = '#4ade80';
+                    messageDiv.textContent = data.message || 'Success!';
+                } else {
+                    messageDiv.style.color = '#f87171';
+                    messageDiv.textContent = data.message || 'Request failed.';
+                }
+            } catch (err) {
+                messageDiv.style.color = '#f87171';
+                messageDiv.textContent = 'An error occurred. Please try again.';
+            }
+        }
+    </script>
+
+</body>
+</html>

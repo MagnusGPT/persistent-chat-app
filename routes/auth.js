@@ -2,9 +2,14 @@ const express = require('express');
 const db = require('../db');
 const bcrypt = require('bcrypt');
 const { validateCredentials } = require("../utils/validation");
+const path = require("path");
 
 
 const router = express.Router();
+
+router.get("/login", (req, res) => {
+    return res.status(201).sendFile(path.join(__dirname, "../public/login.html"));
+});
 
 router.post("/login", async (req, res) => {
     const { username, password } = req.body;
