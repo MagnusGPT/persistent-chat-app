@@ -12,6 +12,7 @@ app.use(session({
 
 const authRoutes = require("./routes/auth");
 const messageRoutes = require("./routes/messages");
+const roomRoutes = require("./routes/rooms");
 
 const appPort = 3000;
 
@@ -20,6 +21,11 @@ app.use(express.json());
 
 app.use("/", authRoutes);
 app.use("/messages", messageRoutes);
+app.use("/rooms", roomRoutes);
+
+app.get('/', (req, res) => {
+  res.redirect('/login'); // Defaults to a 302 temporary redirect
+});
 
 app.listen(appPort, () => {
     console.log("App listening on port 3000");

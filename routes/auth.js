@@ -41,7 +41,7 @@ router.post("/login", async (req, res) => {
 
     req.session.userId = user.id;
 
-    res.json({
+    res.status(200).json({
         message: "Logged in successfully."
     });
 });
