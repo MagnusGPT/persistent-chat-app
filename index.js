@@ -14,7 +14,7 @@ const authRoutes = require("./routes/auth");
 const messageRoutes = require("./routes/messages");
 const roomRoutes = require("./routes/rooms");
 
-const appPort = 3000;
+const appPort = process.env.PORT;
 
 
 app.use(express.json());
@@ -28,6 +28,6 @@ app.get('/', (req, res) => {
 });
 
 app.listen(appPort, () => {
-    console.log("App listening on port 3000");
+    console.log("App listening on port " + appPort);
     console.log("Server: http://localhost:" + appPort);
 });

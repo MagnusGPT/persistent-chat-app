@@ -156,6 +156,7 @@
                 if (response.ok) {
                     messageDiv.style.color = '#4ade80';
                     messageDiv.textContent = data.message || 'Success!';
+                    window.location.href = '/rooms';
                 } else {
                     messageDiv.style.color = '#f87171';
                     messageDiv.textContent = data.message || 'Request failed.';

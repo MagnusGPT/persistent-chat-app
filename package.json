@@ -4,7 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "start": "node index.js"
+    "start:1": "set PORT=3001 && node index.js",
+    "start:2": "set PORT=3002 && node index.js"
   },
   "keywords": [],
   "author": "",

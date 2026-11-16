@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rooms</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      max-width: 800px;
+      margin: 40px auto;
+      padding: 0 20px;
+      background: #0f172a;
+      color: #f8fafc;
+    }
+    h1 { margin-bottom: 24px; }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+    @media (max-width: 600px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 20px;
+    }
+    h2 {
+      margin-top: 0;
+      font-size: 1.1rem;
+      border-bottom: 1px solid #334155;
+      padding-bottom: 10px;
+    }
+    ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      border-radius: 6px;
+      background: #0f172a;
+      margin-bottom: 8px;
+    }
+    li a, li button {
+      color: #38bdf8;
+      text-decoration: none;
+      font-weight: 500;
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 0.95rem;
+    }
+    li a:hover, li button:hover { text-decoration: underline; }
+    .status { color: #94a3b8; font-size: 0.9rem; }
+    .error { color: #f87171; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <h1>Chat Rooms</h1>
+
+  <div class="grid">
+    <div class="panel">
+      <h2>Subscribed Rooms</h2>
+      <ul id="subscribed-list">
+        <li class="status">Loading subscribed rooms...</li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <h2>All Rooms</h2>
+      <ul id="all-list">
+        <li class="status">Loading all rooms...</li>
+      </ul>
+    </div>
+  </div>
+
+  <script>
+  async function fetchRooms(url, key) {
+    const res = await fetch(url, {
+        method: 'GET',
+        credentials: 'include'
+    });
+
+    if (res.status === 401) {
+        window.location.href = '/login';
+        throw new Error('Unauthorized');
+    }
+
+    if (!res.ok) {
+        throw new Error(`Request to ${url} failed (${res.status})`);
+    }
+
+    const data = await res.json();
+    return data[key] || [];
+    }
+
+    function renderList(listEl, rooms, emptyText) {
+    listEl.innerHTML = '';
+
+    if (!rooms.length) {
+        const li = document.createElement('li');
+        li.className = 'status';
+        li.textContent = emptyText;
+        listEl.appendChild(li);
+        return;
+    }
+
+    for (const room of rooms) {
+        const li = document.createElement('li');
+
+        const span = document.createElement('span');
+        span.textContent = room.room_name;
+
+        const enterLink = document.createElement('a');
+        enterLink.href = `/chat/${room.id}`;
+        enterLink.textContent = 'Enter →';
+
+        li.appendChild(span);
+        li.appendChild(enterLink);
+        listEl.appendChild(li);
+    }
+    }
+
+    async function loadRooms() {
+    const subList = document.getElementById('subscribed-list');
+    const allList = document.getElementById('all-list');
+
+    const [subResult, allResult] = await Promise.allSettled([
+        fetchRooms('/rooms/subscribed', 'subscribedRooms'),
+        fetchRooms('/rooms/all', 'rooms')
+    ]);
+
+    if (subResult.status === 'fulfilled') {
+        renderList(subList, subResult.value, 'No subscribed rooms yet.');
+    } else {
+        subList.innerHTML = `<li class="error">${subResult.reason.message}</li>`;
+    }
+
+    if (allResult.status === 'fulfilled') {
+        renderList(allList, allResult.value, 'No rooms available.');
+    } else {
+        allList.innerHTML = `<li class="error">${allResult.reason.message}</li>`;
+    }
+    }
+
+    loadRooms();
+  </script>
+</body>
+</html>

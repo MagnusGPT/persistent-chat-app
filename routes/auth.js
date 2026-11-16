@@ -41,9 +41,7 @@ router.post("/login", async (req, res) => {
 
     req.session.userId = user.id;
 
-    res.status(200).json({
-        message: "Logged in successfully."
-    });
+    return res.status(302).redirect("/rooms");
 });
 
 router.post("/register", async (req, res) => {
