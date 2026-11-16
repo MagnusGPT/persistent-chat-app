@@ -37,4 +37,37 @@ router.get('/subscribed', auth, async (req, res) => {
   }
 });
 
+router.post('/create', auth, async (req, res) => {
+  const roomName = (req.body.room_name || '').trim();
+
+  if (!roomName) {
+    return res.status(400).json({ error: 'Room name is required' });
+  }
+
+  const client = await db.connect();
+  try {
+    await client.query('BEGIN');
+
+    const roomResult = await client.query(
+      'INSERT INTO rooms (room_name) VALUES ($1) RETURNING id, room_name, created_at',
+      [roomName]
+    );
+    const newRoom = roomResult.rows[0];
+
+    // Automatically subscribe the creator to the room
+    await client.query(
+      'INSERT INTO room_members (room_id, user_id) VALUES ($1, $2)',
+      [newRoom.id, req.session.userId]
+    );
+
+    await client.query('COMMIT');
+    return res.status(201).json({ room: newRoom });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    return res.status(500).json({ error: 'Failed to create room', why: err.message });
+  } finally {
+    client.release();
+  }
+});
+
 module.exports = router;

@@ -13,7 +13,45 @@
       background: #0f172a;
       color: #f8fafc;
     }
-    h1 { margin-bottom: 24px; }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    h1 { margin: 0; }
+    .create-form {
+      display: flex;
+      gap: 8px;
+    }
+    .create-form input {
+      padding: 10px 14px;
+      border-radius: 6px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #f8fafc;
+      font-size: 0.95rem;
+      outline: none;
+    }
+    .create-form input:focus { border-color: #38bdf8; }
+    .create-form button {
+      padding: 10px 16px;
+      border-radius: 6px;
+      border: none;
+      background: #38bdf8;
+      color: #0f172a;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    .create-form button:hover { background: #7dd3fc; }
+    .create-form button:disabled { opacity: 0.6; cursor: not-allowed; }
+    #create-feedback {
+      margin-bottom: 16px;
+      font-size: 0.9rem;
+    }
     .grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -48,22 +86,34 @@
       background: #0f172a;
       margin-bottom: 8px;
     }
-    li a, li button {
+    li a {
       color: #38bdf8;
       text-decoration: none;
       font-weight: 500;
-      background: none;
-      border: none;
-      cursor: pointer;
       font-size: 0.95rem;
     }
-    li a:hover, li button:hover { text-decoration: underline; }
+    li a:hover { text-decoration: underline; }
     .status { color: #94a3b8; font-size: 0.9rem; }
     .error { color: #f87171; font-size: 0.9rem; }
+    .success { color: #4ade80; font-size: 0.9rem; }
   </style>
 </head>
 <body>
-  <h1>Chat Rooms</h1>
+  <div class="header">
+    <h1>Chat Rooms</h1>
+    <form class="create-form" id="create-room-form">
+      <input
+        type="text"
+        id="room-name-input"
+        placeholder="New room name..."
+        maxlength="50"
+        required
+      />
+      <button type="submit" id="create-btn">Create Room</button>
+    </form>
+  </div>
+
+  <div id="create-feedback"></div>
 
   <div class="grid">
     <div class="panel">
@@ -82,37 +132,37 @@
   </div>
 
   <script>
-  async function fetchRooms(url, key) {
-    const res = await fetch(url, {
+    async function fetchRooms(url, key) {
+      const res = await fetch(url, {
         method: 'GET',
         credentials: 'include'
-    });
+      });
 
-    if (res.status === 401) {
+      if (res.status === 401) {
         window.location.href = '/login';
         throw new Error('Unauthorized');
-    }
+      }
 
-    if (!res.ok) {
+      if (!res.ok) {
         throw new Error(`Request to ${url} failed (${res.status})`);
-    }
+      }
 
-    const data = await res.json();
-    return data[key] || [];
+      const data = await res.json();
+      return data[key] || [];
     }
 
     function renderList(listEl, rooms, emptyText) {
-    listEl.innerHTML = '';
+      listEl.innerHTML = '';
 
-    if (!rooms.length) {
+      if (!rooms.length) {
         const li = document.createElement('li');
         li.className = 'status';
         li.textContent = emptyText;
         listEl.appendChild(li);
         return;
-    }
+      }
 
-    for (const room of rooms) {
+      for (const room of rooms) {
         const li = document.createElement('li');
 
         const span = document.createElement('span');
@@ -125,30 +175,68 @@
         li.appendChild(span);
         li.appendChild(enterLink);
         listEl.appendChild(li);
-    }
+      }
     }
 
     async function loadRooms() {
-    const subList = document.getElementById('subscribed-list');
-    const allList = document.getElementById('all-list');
+      const subList = document.getElementById('subscribed-list');
+      const allList = document.getElementById('all-list');
 
-    const [subResult, allResult] = await Promise.allSettled([
+      const [subResult, allResult] = await Promise.allSettled([
         fetchRooms('/rooms/subscribed', 'subscribedRooms'),
         fetchRooms('/rooms/all', 'rooms')
-    ]);
+      ]);
 
-    if (subResult.status === 'fulfilled') {
+      if (subResult.status === 'fulfilled') {
         renderList(subList, subResult.value, 'No subscribed rooms yet.');
-    } else {
+      } else {
         subList.innerHTML = `<li class="error">${subResult.reason.message}</li>`;
+      }
+
+      if (allResult.status === 'fulfilled') {
+        renderList(allList, allResult.value, 'No rooms available.');
+      } else {
+        allList.innerHTML = `<li class="error">${allResult.reason.message}</li>`;
+      }
     }
 
-    if (allResult.status === 'fulfilled') {
-        renderList(allList, allResult.value, 'No rooms available.');
-    } else {
-        allList.innerHTML = `<li class="error">${allResult.reason.message}</li>`;
-    }
-    }
+    document.getElementById('create-room-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('room-name-input');
+      const btn = document.getElementById('create-btn');
+      const feedback = document.getElementById('create-feedback');
+      const roomName = input.value.trim();
+
+      if (!roomName) return;
+
+      btn.disabled = true;
+      feedback.textContent = '';
+
+      try {
+        const res = await fetch('/rooms/create', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ room_name: roomName })
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(data.error || 'Failed to create room');
+        }
+
+        input.value = '';
+        feedback.className = 'success';
+        feedback.textContent = `Created "${data.room.room_name}"!`;
+        await loadRooms();
+      } catch (err) {
+        feedback.className = 'error';
+        feedback.textContent = err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    });
 
     loadRooms();
   </script>
