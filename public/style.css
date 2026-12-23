@@ -131,3 +131,40 @@ body {
   background-color: #3f3f46;
   cursor: not-allowed;
 }
+
+.chat-header {
+  padding: 16px 20px;
+  background-color: #252525;
+  border-bottom: 1px solid #2e2e2e;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.chat-header h2 {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+#unsubscribe-btn {
+  margin-left: auto;
+  padding: 6px 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #f87171;
+  background-color: #181818;
+  border: 1px solid #3a3a3a;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+#unsubscribe-btn:hover {
+  background-color: #dc2626;
+  border-color: #dc2626;
+  color: #fff;
+}
+
+#unsubscribe-btn:active {
+  transform: scale(0.97);
+}

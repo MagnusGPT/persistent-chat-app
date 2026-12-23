@@ -11,6 +11,15 @@ const currentRoom = pathParts[2];
 
 roomTitle.textContent = currentRoom ? `Room #${currentRoom}` : 'Chat';
 
+const unsubscribeBtn = document.getElementById('unsubscribe-btn');
+
+unsubscribeBtn.addEventListener('click', () => {
+  if (ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify({ type: 'unsubscribe', currentRoom }));
+  }
+  window.location.href = '/rooms'; // change to your dashboard route if different
+});
+
 // Connect through Nginx using the same host/port
 const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
 const ws = new WebSocket(`${protocol}//${window.location.host}`);

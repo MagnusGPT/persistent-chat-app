@@ -121,6 +121,10 @@ function setupWebSocket(server, sessionMiddleware) {
         }
 
         currentRoom = roomId;
+        db.query(
+          'INSERT INTO room_members (user_id, room_id) VALUES ($1, $2) ON CONFLICT DO NOTHING',
+          [ws.userId, currentRoom]
+        ).catch((err) => console.error('Auto-subscribe error:', err.message));
 
         if (!roomSockets.has(currentRoom)) {
             roomSockets.set(currentRoom, new Set());
@@ -176,6 +180,30 @@ function setupWebSocket(server, sessionMiddleware) {
             'INSERT INTO messages (room_id, user_id, content, created_at) VALUES ($1, $2, $3, NOW())',
             [currentRoom, ws.userId, text]
           ).catch((err) => console.error('DB Persistence Error:', err));
+        }
+        // UNSUBSCRIBE FROM ROOM
+        if (data.type === 'unsubscribe') {
+          const roomId = String(data.roomId || currentRoom || '').trim();
+          if (!roomId) return;
+
+          try {
+            await db.query(
+              'DELETE FROM room_members WHERE user_id = $1 AND room_id = $2',
+              [ws.userId, roomId]
+            );
+          } catch (err) {
+            console.error('Unsubscribe error:', err.message);
+          }
+
+          // Clean up socket from this room immediately
+          if (roomSockets.has(roomId)) {
+            const set = roomSockets.get(roomId);
+            set.delete(ws);
+            if (set.size === 0) {
+              roomSockets.delete(roomId);
+              await redisSub.unsubscribe(`room:${roomId}`);
+            }
+          }
         }
       } catch (err) {
         console.error('WebSocket handler error:', err);
